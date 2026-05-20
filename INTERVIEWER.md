@@ -224,3 +224,216 @@ les décisions sont prises, à quoi ressemble la dette technique.
 **Verdict global :** Strong hire / Hire / No hire / Plutôt ___
 
 **Notes :**
+
+---
+
+## Réserve d'exercices courts (bonus)
+
+À utiliser **uniquement si** :
+- un bloc se termine en avance,
+- le warmup conversationnel tombe à plat et tu veux le voir coder très vite,
+- tu veux un signal supplémentaire sur un domaine précis (closures, timers, types).
+
+Les skeletons et tests vivent dans `src/exercises/bonus/utilities/`. Le candidat
+ouvre le fichier, implémente, lance :
+
+```bash
+yarn test src/exercises/bonus/utilities/<name>
+```
+
+### `once(fn)` — 3-5 min — warmup
+
+**Signal :** closure de base, pattern one-shot, generics simples.
+
+**Solution attendue :**
+```ts
+export function once<TArgs extends unknown[], TResult>(
+  fn: (...args: TArgs) => TResult,
+) {
+  let called = false;
+  let result: TResult;
+  return (...args: TArgs) => {
+    if (!called) {
+      called = true;
+      result = fn(...args);
+    }
+    return result;
+  };
+}
+```
+
+**Pièges courants :** rappelle `fn` à vide au lieu de cacher le résultat ;
+oublie le type du résultat ; utilise `result !== undefined` au lieu d'un flag
+(faux négatif si `fn` retourne `undefined`).
+
+### `memoize(fn)` — 5-8 min
+
+**Signal :** closures, Map vs objet, stratégie de clé de cache, generics variadiques.
+
+**Solution attendue (version simple) :**
+```ts
+export function memoize<TArgs extends unknown[], TResult>(
+  fn: (...args: TArgs) => TResult,
+) {
+  const cache = new Map<string, TResult>();
+  return (...args: TArgs) => {
+    const key = JSON.stringify(args);
+    if (!cache.has(key)) cache.set(key, fn(...args));
+    return cache.get(key)!;
+  };
+}
+```
+
+**À creuser après :**
+- « Quel est le problème avec `JSON.stringify` comme clé ? » → objets non sérialisables (Date, Map, fonctions, cycles), `undefined` dans un tableau devient `null`, ordre des clés objet non garanti, perf O(n) sur la sérialisation.
+- « Et pour un seul argument objet ? » → `WeakMap` (GC-friendly).
+- « Comment invalider le cache ? » → la version simple n'invalide jamais (memory leak potentiel). Lodash expose `cache.clear()` / TTL.
+
+### `debounce(fn, ms)` — 8-12 min
+
+**Signal :** closures + timers, cleanup, edge cases (derniers args qui gagnent).
+
+**Solution attendue :**
+```ts
+export function debounce<TArgs extends unknown[]>(
+  fn: (...args: TArgs) => void,
+  ms: number,
+) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return (...args: TArgs) => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), ms);
+  };
+}
+```
+
+**Bonus senior :**
+- Mentionne que les derniers args gagnent (capturés via la closure).
+- Propose un `cancel()` / `flush()` exposé (comme lodash).
+- Articule la différence avec `throttle` (cf. ci-dessous).
+- Connaît `ReturnType<typeof setTimeout>` pour être cross-env (Node retourne un `Timeout`, browser un `number`).
+
+### `throttle(fn, ms)` — 8-12 min
+
+**Signal :** closures + timers, distinction leading edge / trailing edge.
+
+**Solution attendue (leading edge simple) :**
+```ts
+export function throttle<TArgs extends unknown[]>(
+  fn: (...args: TArgs) => void,
+  ms: number,
+) {
+  let lastCall = 0;
+  return (...args: TArgs) => {
+    const now = Date.now();
+    if (now - lastCall >= ms) {
+      lastCall = now;
+      fn(...args);
+    }
+  };
+}
+```
+
+**À creuser :**
+- « Et si tu voulais aussi un trailing edge ? » (fire le dernier appel à la fin du window)
+- « Quand utiliser `debounce` vs `throttle` ? » → search input = debounce ; scroll/resize/mousemove = throttle.
+
+---
+
+## Probes conceptuels — closures / `this` / hoisting
+
+Snippets courts à lire à voix haute, le candidat répond + **explique pourquoi**.
+**Plus le « pourquoi » est précis, plus le signal est fort.** Une bonne réponse
+sans explication ne vaut presque rien.
+
+### 1. Closure dans une boucle
+
+```js
+for (var i = 0; i < 3; i++) {
+  setTimeout(() => console.log(i), 0);
+}
+```
+
+**Réponse :** `3 3 3`.
+**Pourquoi :** `var` est function-scoped → une seule binding partagée par les
+trois callbacks. Au moment où ils s'exécutent (après la boucle), `i` vaut `3`.
+**Follow-up :** « Et avec `let` ? » → `0 1 2` (binding par itération, c'est
+une feature explicite de `let` dans les `for`).
+
+### 2. Hoisting / TDZ
+
+```js
+console.log(a);  // ?
+var a = 1;
+
+console.log(b);  // ?
+let b = 2;
+```
+
+**Réponse :** `undefined`, puis `ReferenceError`.
+**Pourquoi :** `var` est hoisté et initialisé à `undefined`. `let`/`const`
+sont hoistés aussi mais pas initialisés → **Temporal Dead Zone** entre le
+début du scope et la ligne de déclaration.
+
+### 3. `this` perdu
+
+```js
+const obj = {
+  x: 1,
+  reg() { return this.x; },
+  arr: () => this.x,
+};
+obj.reg();          // ?
+obj.arr();          // ?
+const f = obj.reg;
+f();                // ?
+```
+
+**Réponse :** `1`, `undefined`, `undefined` (ou `TypeError` selon le contexte).
+**Pourquoi :**
+- `reg()` : appel méthode → `this` = `obj`.
+- `arr()` : arrow function → `this` lexical (hérité du scope où elle a été
+  *définie*, ici le module), pas de `obj`.
+- `f()` : la référence est détachée → appel function-style, `this` = `undefined`
+  en strict mode.
+
+### 4. Méthode de classe + perte de contexte
+
+```js
+class Counter {
+  count = 0;
+  inc() { this.count++; }
+}
+const c = new Counter();
+const fn = c.inc;
+fn();  // ?
+```
+
+**Réponse :** `TypeError: Cannot read properties of undefined (reading 'count')`.
+**Pourquoi :** réassigner `c.inc` à `fn` casse le binding implicite. Quand
+on appelle `fn()`, `this` est `undefined` (strict mode), donc `this.count++`
+plante.
+**Fix qu'un senior cite :** class field arrow (`inc = () => { this.count++; }`)
+ou `bind` dans le constructor. Mentionne le coût mémoire (une fonction par
+instance vs une sur le prototype).
+
+### 5. Closure pour state privé
+
+```js
+function makeCounter() {
+  let n = 0;
+  return { inc: () => ++n, get: () => n };
+}
+```
+
+**Pas une question piège, plutôt un prompt :**
+> « Explique-moi ce que fait la closure ici, et compare avec un champ privé
+> de classe (`#n`). »
+
+**Signal senior attendu :**
+- Encapsulation : `n` n'est pas accessible depuis l'extérieur.
+- Chaque appel à `makeCounter()` crée un nouveau scope → vraie instance privée.
+- Comparaison avec `class { #n = 0 }` : même résultat, mais ergonomie différente
+  (héritage, introspection via `instanceof`, surcoût V8 différent).
+- Peut mentionner qu'avant `#`, on simulait ça avec WeakMap dans les classes.
+
