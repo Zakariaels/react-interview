@@ -22,6 +22,15 @@ Garder ce fichier en local, ou le supprimer de la branche partagée avec le cand
 
 Écouter : la prise d'ownership, la précision du vocabulaire, la façon de formuler les trade-offs.
 
+**Thèmes qu'un senior aborde naturellement :**
+- Contraintes mesurables (volume de données, latence, fréquence d'updates, taille du payload)
+- Choix de stratégie justifiés (pagination vs infinite scroll, cache, virtualisation, streaming, WebSocket vs polling)
+- Trade-offs explicites (DX vs perf, complexité vs maintenabilité, time-to-ship vs robustesse)
+- Comment le succès a été mesuré (métriques, monitoring, retours utilisateurs)
+- Ce qu'il referait différemment — humilité et recul
+
+**Red flag :** raconte un feat technique sans jamais mentionner d'utilisateur, de métrique, ou de trade-off.
+
 ---
 
 ## Bloc 2 — Live coding : `UserTable` (20 min)
@@ -41,9 +50,50 @@ Garder ce fichier en local, ou le supprimer de la branche partagée avec le cand
 
 **Questions à poser pendant qu'il code :**
 
-- « Que se passe-t-il si l'utilisateur change la recherche pendant qu'une requête est en cours ? »
-- « Si cette liste avait 10k lignes sur une page, qu'est-ce que tu changerais ? »
-- « Pourquoi avoir choisi ça comme state ? Ça ne pourrait pas être dérivé ? »
+#### Q1. « Que se passe-t-il si l'utilisateur change la recherche pendant qu'une requête est en cours ? »
+
+**Réponse attendue (senior) :**
+> « Race condition : la *dernière réponse à arriver* écrase le state, pas la *dernière requête envoyée*. Si la première requête est plus lente, on affiche les résultats de l'ancienne recherche par-dessus la nouvelle. »
+
+**Solutions qu'il devrait citer (au moins une) :**
+- `AbortController` dans le cleanup du `useEffect` → la requête est annulée au prochain run.
+- Flag `let cancelled = false` dans la closure, vérifié avant le `setState`.
+- Passer à SWR / React Query — la clé de cache gère ça nativement (dédup + invalidation).
+- ID de requête monotone : ignorer la réponse si l'ID a changé entre temps.
+
+**Bonus senior :** mentionne que React 18 + `useTransition` ne résout PAS la race condition côté réseau (c'est juste pour le rendu).
+
+#### Q2. « Si cette liste avait 10k lignes sur une page, qu'est-ce que tu changerais ? »
+
+**Réponse attendue (senior) :**
+- **Virtualisation** en premier : `react-window`, `react-virtual` / `@tanstack/react-virtual`. Ne render que ce qui est visible.
+- Remettre en cause la prémisse : « pourquoi 10k sur une page ? » → pagination ou infinite scroll côté serveur. C'est la vraie réponse.
+- Memo des `<Row>` (`React.memo`) avec props stables si la liste est virtualisée.
+- Sort / filter en O(n log n) — éviter les `.find()` imbriqués (O(n²)).
+- Si le tri/filtre devient CPU-bound : `useDeferredValue` ou Web Worker.
+- Selectors pour qu'une mise à jour de ligne ne re-render pas toute la liste.
+
+**Red flag :** propose `useMemo` sur le tableau filtré comme première réponse — ça n'aide pas si on render 10k DOM nodes.
+
+#### Q3. « Pourquoi avoir choisi ça comme state ? Ça ne pourrait pas être dérivé ? »
+
+**Réponse attendue (senior) :**
+> « Règle : si une valeur peut être calculée à partir d'autres états ou props, ce n'est pas du state — c'est du dérivé. Mettre du dérivé dans `useState` introduit des bugs de synchronisation (deux sources de vérité). »
+
+**Suit-il avec la nuance ?**
+- Calcule pendant le render par défaut.
+- `useMemo` seulement si mesuré coûteux (pas par défaut, pas "au cas où").
+- Connaît le contre-exemple : un input contrôlé reste du state même s'il "vient de" props (debounce, draft form).
+
+#### Q4 (optionnelle, si le temps) : « Et si on devait persister l'état (page, search, sort) dans l'URL ? »
+
+**Réponse attendue (senior) :**
+- `useSearchParams` (React Router) ou équivalent.
+- Source of truth = URL → le state local devient dérivé de l'URL.
+- Permet le partage de lien, le bouton retour, le refresh-friendly.
+- Attention au debounce search : ne pas spammer l'historique (`replace: true`).
+
+---
 
 **Red flags :**
 - Sort Redux pour un besoin de cette taille.
@@ -96,8 +146,38 @@ Garder ce fichier en local, ou le supprimer de la branche partagée avec le cand
 - Comment il testerait : unit (logique), composant (interaction), e2e (smoke)
 - Bundle / perf : code-splitting des widgets, virtualisation pour les listes longues
 
+### Architecture attendue (senior)
+
+**1. Séparation des states (le point le plus important) :**
+- **Server state** = données des widgets → SWR ou React Query. Cache + dédup + `refetchInterval` pour le polling. Pour le push réel-temps : WebSocket / SSE wrappé dans un hook qui hydrate le cache SWR (mutate).
+- **Client state global** = layout (positions des widgets), filtres globaux, préférences utilisateur → Zustand avec **selectors** (pas un gros `useContext` qui re-render tout le monde).
+- **Client state local** = état UI d'un widget (collapsed, hover…) → `useState` dans le widget.
+
+**2. Composition :**
+- `<Dashboard>` → orchestre layout et filtres globaux.
+- `<Widget id={...} />` mémoïsé, props minimales (juste l'ID). Le widget récupère **ses propres** données via un hook → data ownership locale, pas de prop drilling.
+- Un `<ErrorBoundary>` **par widget** : un widget cassé ne fait pas tomber le dashboard.
+- Un `<Suspense fallback={<Skeleton />}>` **par widget** : loading parallèle, pas en cascade.
+
+**3. Performance :**
+- Code-splitting par type de widget (`React.lazy`) — on ne charge pas le code d'un widget qu'on n'affiche pas.
+- Selectors Zustand pour que changer un filtre n'invalide que les widgets concernés.
+- Virtualisation si le nombre de widgets explose, ou liste virtualisée à l'intérieur des widgets data-heavy.
+- Throttle / debounce des handlers de drag-resize.
+
+**4. Export :**
+- Worker / endpoint serveur pour générer le CSV/Excel (ne pas bloquer le main thread).
+- Stream côté UI (téléchargement progressif si gros).
+
+**5. Tests :**
+- Unit : hooks isolés (logique de transformation, sélecteurs).
+- Composant : un widget avec MSW pour mocker l'endpoint, `vi.useFakeTimers()` pour le polling.
+- E2E (Playwright) : un smoke test du dashboard complet (drag d'un widget, filtre global, export).
+
 **Signal senior :** raisonne en termes de *frontières* (où vit le state, où s'arrêtent
 les renders, où sont catchées les erreurs). Parle de *ce qui peut mal tourner à l'échelle*.
+
+**Red flag :** propose Redux + reducers pour tout, ou un seul gros `Context` partagé.
 
 ---
 
