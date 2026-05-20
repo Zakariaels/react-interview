@@ -30,3 +30,7 @@ coverage
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Personal / interviewer-only notes — never share with candidates
+INTERVIEWER.md
+MEMO_JS.md
