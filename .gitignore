@@ -22,6 +22,9 @@ pnpm-debug.log*
 coverage
 .vitest-cache
 
+# TypeScript incremental build cache
+*.tsbuildinfo
+
 # Yarn Plug'n'Play & berry artifacts (we use the classic node_modules linker)
 .pnp.*
 .yarn/*
