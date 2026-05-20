@@ -10,20 +10,14 @@ Build a `<UserTable>` component that displays a paginated list of users.
    Disable them appropriately at the boundaries.
 3. **Sorting** — clicking the `Name` or `Created at` column headers toggles sort order
    (client-side, only on the current page is fine).
-4. **Search** — an input filters by name or email. **Debounce** by ~300ms so typing
-   doesn't fire a request per keystroke.
+4. **Search** — an input filters by name or email. Typing should not fire a request per
+   keystroke.
 5. **Loading & error states** — show something sensible.
-
-## What we'll discuss after
-
-- Your choice of data-fetching approach and why
-- Which renders you'd memoize and which you wouldn't
-- What 2-3 tests you'd add first
 
 ## Files
 
 - `UserTable.tsx` — start here.
-- `UserTable.test.tsx` — one example test is provided; add more if you have time.
+- `UserTable.test.tsx` — one example test is provided; add more if you'd like.
 - `../../api/users.ts` — already wired, do not modify.
 
 ## Run it

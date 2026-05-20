@@ -1,122 +1,124 @@
-# Interviewer notes — DO NOT SHARE WITH CANDIDATE
+# Notes pour l'intervieweur — NE PAS PARTAGER AVEC LE CANDIDAT
 
-Keep this file local, or delete it from the branch you share with the candidate.
-
----
-
-## Session plan (60 min)
-
-| Time   | Block                 |
-|--------|-----------------------|
-| 0-5    | Warm-up               |
-| 5-25   | Live coding: UserTable|
-| 25-40  | Code review: ProductList |
-| 40-55  | Component design discussion |
-| 55-60  | Candidate Q&A         |
+Garder ce fichier en local, ou le supprimer de la branche partagée avec le candidat.
 
 ---
 
-## Block 1 — Warm-up (5 min)
+## Déroulé de la session (60 min)
 
-> "Tell me about a recent data-heavy feature you shipped. What was the trickiest part?"
-
-Listen for: ownership, vocabulary precision, how they frame tradeoffs.
-
----
-
-## Block 2 — Live coding: `UserTable` (20 min)
-
-**What signals to watch:**
-
-| Signal                              | Mid     | Senior                                                |
-|-------------------------------------|---------|-------------------------------------------------------|
-| Data fetching                       | useEffect + useState | SWR / React Query, or a clean custom hook |
-| Race conditions on search/page change | unaware | mentions or handles (AbortController, SWR key, ignore flag) |
-| Debounce                            | setTimeout in handler | `useEffect` + cleanup, or a `useDebounce` hook |
-| Sorting                             | mutates `users` | `useMemo` on a copy, stable comparator         |
-| Pagination boundaries               | breaks on last page | disables Next correctly, handles `total`     |
-| TypeScript                          | uses `User` type    | types the hook return, narrows search input |
-| Memoization                         | over-memoizes everything | memoizes only what matters and can say why |
-| Testing instinct                    | "I'd test render" | names 2-3 *behavioral* tests with priority    |
-
-**Probing questions to ask while they code:**
-
-- "What happens if the user changes the search while a request is in flight?"
-- "If this list had 10k rows on one page, what would you change?"
-- "Why did you pick that for state? Could it be derived?"
-
-**Red flags:**
-- Reaches for Redux for this.
-- Uses `any` to silence the compiler.
-- Adds `useCallback` / `useMemo` everywhere by reflex.
-- Can't explain *why* a render happens.
+| Temps  | Bloc                              |
+|--------|-----------------------------------|
+| 0-5    | Échauffement                      |
+| 5-25   | Live coding : UserTable           |
+| 25-40  | Code review : ProductList         |
+| 40-55  | Discussion design / architecture  |
+| 55-60  | Questions du candidat             |
 
 ---
 
-## Block 3 — Code review: `ProductList` (15 min)
+## Bloc 1 — Échauffement (5 min)
 
-**Planted issues, in priority order:**
+> « Parle-moi d'une feature data-heavy récente que tu as livrée. Qu'est-ce qui a été le plus compliqué ? »
 
-1. **Race condition in fetch `useEffect`** — switching `categoryId` quickly can land the
-   wrong response. Fix: AbortController, ignore flag, or SWR.
-2. **`matchingCount` is derived state stored in `useState`** — should just be computed
-   during render (or `useMemo` if expensive). The bonus bug: the `useEffect` is missing
-   `filters` in its deps, so changing filters doesn't recompute the count.
-3. **`sortOptions` recreated every render** — `useMemo` dep includes it, so the memo
-   busts every render and is pointless. Move it outside or use primitive deps.
-4. **`Record<string, any>` and `any[]`** — kills type safety. Should be a proper
-   `Product` type and a discriminated/typed `Filters`.
-5. **`key={i}`** — index keys break when the list reorders (and this list *does* sort).
-   Use `p.id`.
-6. **`onClick` on `<li>`** — not keyboard accessible. Should be a `<button>` or proper
-   role + keyboard handling.
-7. **Inline arrow handlers** — minor; only matters if children are memoized.
-8. **No loading skeleton / error retry UX** — discussion point, not a bug.
-
-**What "senior" looks like:**
-- Leads with the race condition, not the `key={i}`.
-- Distinguishes correctness bugs from style preferences.
-- Can articulate the *cost* of each fix (why this matters in production).
-- Notices the missing `filters` dep without you pointing at it.
+Écouter : la prise d'ownership, la précision du vocabulaire, la façon de formuler les trade-offs.
 
 ---
 
-## Block 4 — Component design (15 min)
+## Bloc 2 — Live coding : `UserTable` (20 min)
 
-> "Design a real-time dashboard with ~20 widgets, each polling or subscribing to
-> different data. Users can rearrange, filter globally, and export. Walk me through
-> your component architecture and state strategy."
+**Signaux à observer :**
 
-**Probe:**
-- Server state vs client state separation (SWR/React Query vs Zustand/Context)
-- Avoiding re-render storms (selectors, context splitting, `memo` boundaries)
-- Suspense + ErrorBoundary strategy (per-widget vs page-level)
-- How they'd test it: unit (logic), component (interaction), e2e (smoke)
-- Bundle/perf: code-splitting widgets, virtualization for long lists
+| Signal                                  | Mid                          | Senior                                                              |
+|-----------------------------------------|------------------------------|---------------------------------------------------------------------|
+| Data fetching                           | `useEffect` + `useState`     | SWR / React Query, ou un custom hook propre                         |
+| Race conditions (search / page change)  | inconscient                  | en parle ou gère (AbortController, clé SWR, flag `ignore`)          |
+| Debounce                                | `setTimeout` dans le handler | `useEffect` avec cleanup, ou un hook `useDebounce`                  |
+| Tri                                     | mute `users`                 | `useMemo` sur une copie, comparateur stable                         |
+| Bornes de pagination                    | casse à la dernière page     | désactive `Next` correctement, gère `total`                         |
+| TypeScript                              | utilise le type `User`       | type le retour du hook, narrow le search input                      |
+| Mémoïsation                             | sur-mémoïse tout             | mémoïse seulement ce qui compte et sait expliquer pourquoi          |
+| Instinct testing                        | « je testerais le rendu »    | cite 2-3 tests *comportementaux* avec priorité                      |
 
-**Senior signal:** thinks in terms of *boundaries* (where state lives, where renders
-stop, where errors are caught). Talks about *what could go wrong at scale*.
+**Questions à poser pendant qu'il code :**
+
+- « Que se passe-t-il si l'utilisateur change la recherche pendant qu'une requête est en cours ? »
+- « Si cette liste avait 10k lignes sur une page, qu'est-ce que tu changerais ? »
+- « Pourquoi avoir choisi ça comme state ? Ça ne pourrait pas être dérivé ? »
+
+**Red flags :**
+- Sort Redux pour un besoin de cette taille.
+- Utilise `any` pour faire taire le compilateur.
+- Met `useCallback` / `useMemo` partout par réflexe.
+- N'arrive pas à expliquer *pourquoi* un render a lieu.
 
 ---
 
-## Block 5 — Candidate Q&A (5 min)
+## Bloc 3 — Code review : `ProductList` (15 min)
 
-What they ask tells you a lot. Strong signals: code review culture, on-call,
-how decisions get made, what tech debt looks like.
+**Problèmes plantés, par ordre de priorité :**
+
+1. **Race condition dans le `useEffect` de fetch** — changer `categoryId` rapidement peut
+   faire arriver la mauvaise réponse en dernier. Fix : `AbortController`, flag `ignore`,
+   ou passer à SWR.
+2. **`matchingCount` est un state dérivé stocké dans `useState`** — devrait juste être
+   calculé pendant le render (ou `useMemo` si coûteux). Bonus bug : il manque `filters`
+   dans les deps du `useEffect`, donc changer les filtres ne recalcule pas le count.
+3. **`sortOptions` recréé à chaque render** — la dep du `useMemo` l'inclut, donc le memo
+   se reset à chaque render et ne sert à rien. Le sortir du composant, ou utiliser des
+   deps primitives.
+4. **`Record<string, any>` et `any[]`** — tue la type safety. Devrait être un type
+   `Product` propre et un type `Filters` discriminé / explicite.
+5. **`key={i}`** — les index keys cassent quand la liste se réordonne (et cette liste
+   *se trie*). Utiliser `p.id`.
+6. **`onClick` sur `<li>`** — pas accessible au clavier. Devrait être un `<button>` ou
+   avoir un `role` + handler clavier.
+7. **Handlers arrow inline** — mineur ; ne compte vraiment que si les enfants sont mémoïsés.
+8. **Pas de skeleton de loading / retry sur erreur** — point de discussion, pas un bug.
+
+**Ce qu'un profil senior fait :**
+- Commence par la race condition, pas par le `key={i}`.
+- Distingue les bugs de correctness des préférences de style.
+- Sait articuler le *coût* de chaque fix (pourquoi ça compte en prod).
+- Repère la dep `filters` manquante sans qu'on lui pointe.
 
 ---
 
-## Scoring rubric (fill in after the session)
+## Bloc 4 — Design de composant (15 min)
 
-| Area               | 1 (no hire) | 2 | 3 (hire) | 4 | 5 (strong hire) |
-|--------------------|-------------|---|----------|---|-----------------|
-| React expertise    |             |   |          |   |                 |
-| TypeScript         |             |   |          |   |                 |
-| Architecture       |             |   |          |   |                 |
-| Testing instinct   |             |   |          |   |                 |
-| Communication      |             |   |          |   |                 |
-| Seniority signals  |             |   |          |   |                 |
+> « Conçois un dashboard temps réel avec ~20 widgets, chacun pollant ou s'abonnant à des
+> données différentes. Les utilisateurs peuvent les réarranger, filtrer globalement, et
+> exporter. Décris-moi ton architecture de composants et ta stratégie de state. »
 
-**Overall:** Strong hire / Hire / No hire / Leaning ___
+**Creuser :**
+- Séparation server state / client state (SWR/React Query vs Zustand / Context)
+- Éviter les tempêtes de re-renders (selectors, splitting de context, frontières `memo`)
+- Stratégie Suspense + ErrorBoundary (par widget vs page entière)
+- Comment il testerait : unit (logique), composant (interaction), e2e (smoke)
+- Bundle / perf : code-splitting des widgets, virtualisation pour les listes longues
 
-**Notes:**
+**Signal senior :** raisonne en termes de *frontières* (où vit le state, où s'arrêtent
+les renders, où sont catchées les erreurs). Parle de *ce qui peut mal tourner à l'échelle*.
+
+---
+
+## Bloc 5 — Questions du candidat (5 min)
+
+Ce qu'il demande en dit long. Bons signaux : culture de code review, on-call, comment
+les décisions sont prises, à quoi ressemble la dette technique.
+
+---
+
+## Grille de notation (à remplir après la session)
+
+| Domaine                  | 1 (no hire) | 2 | 3 (hire) | 4 | 5 (strong hire) |
+|--------------------------|-------------|---|----------|---|-----------------|
+| Expertise React          |             |   |          |   |                 |
+| TypeScript               |             |   |          |   |                 |
+| Architecture             |             |   |          |   |                 |
+| Instinct testing         |             |   |          |   |                 |
+| Communication            |             |   |          |   |                 |
+| Signaux de séniorité     |             |   |          |   |                 |
+
+**Verdict global :** Strong hire / Hire / No hire / Plutôt ___
+
+**Notes :**

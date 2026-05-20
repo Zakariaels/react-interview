@@ -27,10 +27,4 @@ no need to write anything before we meet.
 - SWR for data fetching (use it if you like — alternatives are fine too)
 - Vitest + React Testing Library
 
-## What we're looking for
-
-- Clear thinking out loud — we care about your reasoning as much as the result
-- Pragmatic tradeoffs over textbook answers
-- Production-minded code (correctness, types, what you'd test)
-
 Good luck — have fun!

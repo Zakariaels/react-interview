@@ -1,26 +1,17 @@
 # Code review — `<ProductList>` (~15 min)
 
 A teammate opened a PR with the component in `ProductList.tsx`. They say it
-"works on their machine" but you have concerns.
+"works on their machine."
 
-## Your task
+Review it as you would for any teammate. Share your thinking out loud.
 
-Walk through the file as if you were reviewing the PR. For each issue:
+## Context
 
-1. **What** is wrong.
-2. **Why** it matters (correctness? performance? maintainability? type safety?).
-3. **How** you'd fix it.
-
-Prioritize: not all issues are equally important. Lead with the ones that
-could bite us in production.
-
-## Constraints
-
-- The team uses React 18, TS strict mode, SWR for data fetching.
-- The codebase has a `Product` type — assume it exists somewhere proper.
+- The team uses React 18, TypeScript strict mode, SWR for data fetching.
+- Assume a `Product` type exists elsewhere in the codebase.
 
 ## Files
 
-- `ProductList.tsx` — the code under review.
+- `ProductList.tsx`
 
-You don't need to actually fix the code unless we have time at the end.
+No need to write the fixes — describing them is enough.
