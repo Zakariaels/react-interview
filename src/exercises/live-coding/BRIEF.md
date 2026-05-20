@@ -34,13 +34,10 @@ internet needed.
 ## Requirements
 
 1. **List** users from the endpoint. Page size of 10.
-2. **Pagination** — `Prev` / `Next` buttons and the current page. Disable them
-   appropriately at the boundaries.
+2. **Pagination** — `Prev` / `Next` buttons and the current page.
 3. **Sorting** — clicking the `Name` or `Created at` column headers toggles
    sort order (client-side on the current page is fine).
-4. **Search** — an input filters by name or email. Typing should not fire a
-   request per keystroke.
-5. **Loading & error states** — show something sensible.
+4. **Search** — an input that filters by name or email.
 
 ## Files
 

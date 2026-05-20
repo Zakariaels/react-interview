@@ -46,18 +46,29 @@ Garder ce fichier en local, ou le supprimer de la branche partagée avec le cand
 
 ## Bloc 2 — Live coding : `UserTable` (20 min)
 
+> **Important :** le brief ne liste que les requirements de base (lister, paginer, trier,
+> rechercher). Les comportements *non listés* — debounce du search, désactivation des
+> boutons aux bornes, loading & error states, race conditions — **ne sont pas mentionnés
+> exprès**. Un mid les oublie ; un senior les implémente naturellement parce qu'il sait
+> à quoi ressemble du code de prod. C'est le cœur du signal de séniorité sur ce bloc.
+
 **Signaux à observer :**
 
 | Signal                                  | Mid                          | Senior                                                              |
 |-----------------------------------------|------------------------------|---------------------------------------------------------------------|
 | Data fetching                           | `useEffect` + `useState`     | SWR / React Query, ou un custom hook propre                         |
 | Race conditions (search / page change)  | inconscient                  | en parle ou gère (AbortController, clé SWR, flag `ignore`)          |
-| Debounce                                | `setTimeout` dans le handler | `useEffect` avec cleanup, ou un hook `useDebounce`                  |
+| Debounce du search *(non demandé)*      | requête à chaque keystroke   | debounce ~300ms, `useEffect` avec cleanup, ou hook `useDebounce`    |
 | Tri                                     | mute `users`                 | `useMemo` sur une copie, comparateur stable                         |
-| Bornes de pagination                    | casse à la dernière page     | désactive `Next` correctement, gère `total`                         |
+| Bornes de pagination *(non demandé)*    | `Next` cliquable sur dernière page → casse | désactive `Prev`/`Next` correctement, gère `total`    |
+| Loading & error states *(non demandé)*  | écran blanc / crash sur erreur | skeleton ou spinner pendant le fetch, message d'erreur exploitable |
 | TypeScript                              | utilise le type `User`       | type le retour du hook, narrow le search input                      |
 | Mémoïsation                             | sur-mémoïse tout             | mémoïse seulement ce qui compte et sait expliquer pourquoi          |
 | Instinct testing                        | « je testerais le rendu »    | cite 2-3 tests *comportementaux* avec priorité                      |
+
+**Si à 15min il n'a toujours pas adressé un de ces non-demandés :** OK de glisser une
+question neutre (« qu'est-ce qui se passerait si l'API mettait 3 secondes à répondre ? »)
+plutôt que de pointer le manque — on évalue ce qu'il *propose*, pas ce qu'il *corrige*.
 
 **Questions à poser pendant qu'il code :**
 
