@@ -21,3 +21,12 @@ pnpm-debug.log*
 
 coverage
 .vitest-cache
+
+# Yarn Plug'n'Play & berry artifacts (we use the classic node_modules linker)
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
