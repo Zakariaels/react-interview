@@ -9,10 +9,7 @@ export function CodeReviewPage() {
         <code>BRIEF.md</code>.
       </p>
       <p>
-        <em>
-          The component renders below (it will fail to fetch — that's fine, focus on the
-          code, not the runtime).
-        </em>
+        <em>The component renders below against a mocked API:</em>
       </p>
       <hr />
       <ProductList categoryId="demo" filters={{ maxPrice: 100 }} onSelect={() => {}} />

@@ -1,5 +1,3 @@
-import { USERS } from './data';
-
 export type Role = 'admin' | 'editor' | 'viewer';
 
 export type User = {
@@ -22,18 +20,15 @@ export type FetchUsersResult = {
 };
 
 export async function fetchUsers(params: FetchUsersParams): Promise<FetchUsersResult> {
-  await new Promise((resolve) => setTimeout(resolve, 250 + Math.random() * 350));
+  const query = new URLSearchParams({
+    page: String(params.page),
+    pageSize: String(params.pageSize),
+    ...(params.search ? { search: params.search } : {}),
+  });
 
-  const q = params.search?.trim().toLowerCase() ?? '';
-  const filtered = q
-    ? USERS.filter(
-        (u) => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q),
-      )
-    : USERS;
-
-  const start = (params.page - 1) * params.pageSize;
-  return {
-    users: filtered.slice(start, start + params.pageSize),
-    total: filtered.length,
-  };
+  const response = await fetch(`/api/users?${query.toString()}`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch users (${response.status})`);
+  }
+  return response.json();
 }

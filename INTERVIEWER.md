@@ -33,6 +33,17 @@ Garder ce fichier en local, ou le supprimer de la branche partagée avec le cand
 
 ---
 
+## Setup technique (à vérifier avant la session)
+
+- Le candidat lance `yarn dev` et navigue sur `http://localhost:5173/live-coding` —
+  son composant se rend là, avec HMR à chaque sauvegarde.
+- Les endpoints `/api/users` et `/api/products` sont mockés via **MSW** (latence
+  simulée 250-600ms). Toutes les requêtes apparaissent dans **DevTools → Network**.
+- Pour démontrer une race condition en live : ouvrir DevTools → Network →
+  Throttling « Slow 3G », puis taper rapidement dans le champ search.
+
+---
+
 ## Bloc 2 — Live coding : `UserTable` (20 min)
 
 **Signaux à observer :**
